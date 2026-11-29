@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dashboard · Neon Grid Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%228%22 y=%228%22 width=%2216%22 height=%2216%22 transform=%22rotate(45 16 16)%22 fill=%22none%22 stroke=%22%2322e6ff%22 stroke-width=%223%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(7,6,13,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
+.nav-r{display:flex;gap:10px;align-items:center}
+main{padding-block:40px 80px;display:flex;flex-direction:column;gap:28px}
+
+.hero-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px;align-items:center;background:linear-gradient(110deg,rgba(255,43,214,.12),rgba(34,230,255,.06)),var(--panel);border:1px solid var(--line);padding:26px}
+@media (max-width:720px){.hero-card{grid-template-columns:auto minmax(0,1fr)}.hero-card .actions{grid-column:1/-1}}
+.hero-card .av-big svg{width:88px;height:88px;display:block}
+.hero-card h1{font-size:clamp(28px,4vw,40px);text-transform:uppercase;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--fg);font-weight:500}
+.callsign{font-family:var(--f-mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-top:4px}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.bests{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.best{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.best .g{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.best .v{font-family:var(--f-display);font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--cyan);line-height:1.1}
+.best .v.none{color:var(--muted)}
+.best .u{font-size:12.5px;color:var(--muted)}
+.tile{background:var(--bg);padding:20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font-family:var(--f-display);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.tile .v.cyan{color:var(--cyan)} .tile .v.amber{color:var(--amber)}
+.tile .s{font-size:13px;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+@media (max-width:960px){.grid2{grid-template-columns:1fr}}
+.panel h2{font-size:22px;text-transform:uppercase}
+.panel .sub{color:var(--muted);font-size:14px;margin:4px 0 16px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:400;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid rgba(140,120,255,.08);font-size:14.5px;vertical-align:middle}
+td.num,th.num{text-align:right;font-family:var(--f-mono)}
+td.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who svg{width:32px;height:32px;flex:none}
+.who b{display:block;font-weight:600}
+.who span{display:block;font-size:12.5px;color:var(--muted);font-family:var(--f-mono)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:rgba(34,230,255,.05)}
+tr.sel td{background:rgba(255,43,214,.08)}
+
+#editForm{display:flex;flex-direction:column;gap:14px}
+.admin-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:16px}
+.admin-head .input{max-width:280px}
+.section-title{display:flex;align-items:center;gap:12px}
+.section-title h2{font-size:clamp(26px,3.4vw,36px);text-transform:uppercase}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div><div class="spin"></div>Loading your dashboard…</div></div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="index.html"><i></i>NEON<b>//</b>GRID</a>
+    <div class="nav-r">
+      <a class="btn btn-primary btn-sm" href="index.html#games">▶ Play</a>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- PLAYER -->
+  <section class="hero-card">
+    <div class="av-big" id="meAvatar"></div>
+    <div style="min-width:0">
+      <span class="eyebrow">Runner profile <span class="chip admin" id="adminChip" hidden>Admin</span></span>
+      <h1 id="meName">—</h1>
+      <div class="callsign" id="meCall">—</div>
+      <div class="meta">
+        <span>Email <b id="meEmail">—</b></span>
+        <span>Location <b id="meLoc">—</b></span>
+        <span>Joined <b id="meJoined">—</b></span>
+      </div>
+    </div>
+    <div class="actions"><button class="btn btn-ghost btn-sm" id="editBtn" type="button">Edit profile</button></div>
+  </section>
+
+  <section class="tiles" aria-label="Your stats">
+    <div class="tile"><span class="k">Games played</span><span class="v" id="tGames">0</span></div>
+    <div class="tile"><span class="k">Wins</span><span class="v amber" id="tWins">0</span><span class="s" id="tRate">—</span></div>
+    <div class="tile"><span class="k">Games tried</span><span class="v cyan" id="tTried">0/8</span><span class="s">different cabinets</span></div>
+    <div class="tile"><span class="k">Last played</span><span class="v" id="tLast" style="font-size:22px">—</span></div>
+  </section>
+
+  <section class="panel">
+    <h2>Personal bests</h2>
+    <p class="sub">Your top score in every game</p>
+    <div class="bests" id="meBests"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Recent runs</h2>
+      <p class="sub">Your last 20 games</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>When</th><th>Game</th><th>Result</th><th class="num">Score</th></tr></thead>
+        <tbody id="runsBody"><tr><td class="empty" colspan="4">Loading…</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="editPanel" hidden>
+      <h2>Edit profile</h2>
+      <p class="sub">Changes show on the leaderboard straight away.</p>
+      <form id="editForm" novalidate>
+        <div class="field"><label for="eName">Full name</label><input class="input" id="eName" autocomplete="name"></div>
+        <div class="field"><label for="eCall">Gamer callsign</label><input class="input" id="eCall" maxlength="14"><span class="hint">3–14 letters, numbers, _ . or -</span></div>
+        <div class="row2">
+          <div class="field"><label for="eCountry">Country</label><input class="input" id="eCountry" list="countryList"></div>
+          <div class="field"><label for="eCity">City</label><input class="input" id="eCity"></div>
+        </div>
+        <div class="field"><label id="eAvLabel">Avatar</label><div class="avatars" id="eAvatars" role="group" aria-labelledby="eAvLabel"></div></div>
+        <p class="err" id="eErr" role="alert"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" type="submit" id="eSave">Save changes</button>
+          <button class="btn btn-ghost" type="button" id="eCancel">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="tipsPanel">
+      <h2>How to rank up</h2>
+      <p class="sub">Every run you finish is saved here automatically.</p>
+      <ul class="muted" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">
+        <li>Survive the full 60 seconds to win. Wins rank above every loss on the leaderboard.</li>
+        <li>Each game keeps its own leaderboard, so try all eight cabinets.</li>
+        <li>Stack Protocol needs at least 15 layers to win. Pulse Breaker gives you 3 balls, Meteor Defense survives 5 hits.</li>
+        <li>Mouse steering works in Pulse Breaker, Meteor Defense, Neon Drift and Orb Catcher.</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ADMIN -->
+  <section id="adminSection" hidden style="display:flex;flex-direction:column;gap:20px">
+    <div class="section-title"><h2>All players</h2><span class="chip admin">Admin only</span></div>
+    <div class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))" id="adminTiles">
+      <div class="tile"><span class="k">Players</span><span class="v" id="aPlayers">0</span></div>
+      <div class="tile"><span class="k">Joined this week</span><span class="v cyan" id="aWeek">0</span></div>
+      <div class="tile"><span class="k">Games played</span><span class="v" id="aGames">0</span></div>
+      <div class="tile"><span class="k">Total wins</span><span class="v amber" id="aWins">0</span></div>
+    </div>
+    <div class="panel">
+      <div class="admin-head">
+        <div><h2>Player list</h2><p class="sub" style="margin-bottom:0">Select a player to see their recent runs.</p></div>
+        <input class="input" id="aSearch" type="search" placeholder="Search name, callsign, email, city…" aria-label="Search players">
+      </div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Player</th><th>Email</th><th>Location</th><th>Joined</th><th>Last login</th><th class="num">Games</th><th class="num">Wins</th><th class="num">Tried</th></tr></thead>
+        <tbody id="playersBody"><tr><td class="empty" colspan="8">Loading players…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="panel" id="playerRunsPanel" hidden>
+      <h2 id="prTitle">Runs</h2>
+      <p class="sub">Personal bests and last 20 games</p>
+      <div class="bests" id="prBests" style="margin-bottom:20px"></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>When</th><th>Game</th><th>Result</th><th class="num">Score</th></tr></thead>
+        <tbody id="prBody"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<datalist id="countryList"></datalist>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+import { auth, db, configMissing, isAdmin, AVATARS, avatarSVG, esc, fmtDate, toast, CALLSIGN_RE, COUNTRIES, GAME_LIST, GAME_NAME } from "./common.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.14.0/firebase-auth.js";
+import {
+  doc, getDoc, updateDoc, collection, query, orderBy, limit, onSnapshot, runTransaction, getDocs
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const $ = (s) => document.querySelector(s);
+const tried = (p) => GAME_LIST.filter((g) => (p.best || {})[g.id] > 0).length;
+function bestsHTML(p) {
+  const b = p.best || {};
+  return GAME_LIST.map((g) => `<div class="best"><span class="g">${g.name}</span><span class="v ${b[g.id] ? "" : "none"}">${b[g.id] ? n(b[g.id]) : "—"}</span><span class="u">${b[g.id] ? g.unit : "not played yet"}</span></div>`).join("");
+}
+const n = (v) => (v || 0).toLocaleString("en-US");
+let me = null, profile = null;
+
+$("#countryList").innerHTML = COUNTRIES.map((c) => `<option value="${c}">`).join("");
+
+if (configMissing) {
+  $("#gate").innerHTML = `<div style="max-width:440px;line-height:1.7">Firebase isn't connected yet.<br><span style="text-transform:none;letter-spacing:0">Paste your project settings into <b>firebase-config.js</b>, then reload.</span></div>`;
+} else {
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { location.replace("login.html"); return; }
+    me = user;
+    try {
+      const ref = doc(db, "users", user.uid);
+      const first = await getDoc(ref);
+      if (!first.exists()) { location.replace("login.html"); return; }
+      onSnapshot(ref, (s) => { profile = s.data(); renderMe(); });
+      watchRuns(user.uid, $("#runsBody"));
+      if (isAdmin(user)) startAdmin();
+      $("#gate").hidden = true;
+    } catch (e) {
+      console.error(e);
+      $("#gate").innerHTML = `<div style="max-width:440px;line-height:1.7">Couldn't load your dashboard.<br><span style="text-transform:none;letter-spacing:0">Check your connection and that firestore.rules are published.</span></div>`;
+    }
+  });
+}
+
+function renderMe() {
+  if (!profile) return;
+  $("#meAvatar").innerHTML = avatarSVG(profile.avatar, 88);
+  $("#meName").textContent = profile.name || "Runner";
+  $("#meCall").textContent = "@" + profile.callsign;
+  $("#meEmail").textContent = profile.email;
+  $("#meLoc").textContent = [profile.city, profile.country].filter(Boolean).join(", ") || "—";
+  $("#meJoined").textContent = fmtDate(profile.createdAt);
+  $("#adminChip").hidden = !isAdmin(me);
+  $("#tGames").textContent = n(profile.gamesPlayed);
+  $("#tWins").textContent = n(profile.wins);
+  $("#tRate").textContent = profile.gamesPlayed ? Math.round((profile.wins || 0) / profile.gamesPlayed * 100) + "% win rate" : "No games yet";
+  $("#tTried").textContent = `${tried(profile)}/${GAME_LIST.length}`;
+  $("#meBests").innerHTML = bestsHTML(profile);
+  $("#tLast").textContent = profile.lastPlayed ? fmtDate(profile.lastPlayed) : "—";
+}
+
+function runRows(docs) {
+  if (!docs.length) return `<tr><td class="empty" colspan="4">No runs yet. <a href="index.html#games">Play a game</a> and it will show up here.</td></tr>`;
+  return docs.map((d) => {
+    const r = d.data();
+    return `<tr><td>${esc(fmtDate(r.at, true))}</td><td>${esc(GAME_NAME[r.game] || r.game)}</td><td><span class="chip ${r.win ? "win" : "loss"}">${r.win ? "Win" : "Loss"}</span></td><td class="num">${n(r.score)}</td></tr>`;
+  }).join("");
+}
+let runsUnsub = {};
+function watchRuns(uid, tbody) {
+  const key = tbody.id;
+  runsUnsub[key]?.();
+  const q = query(collection(db, "users", uid, "runs"), orderBy("at", "desc"), limit(20));
+  runsUnsub[key] = onSnapshot(q, (s) => { tbody.innerHTML = runRows(s.docs); },
+    (e) => { console.error(e); tbody.innerHTML = `<tr><td class="empty" colspan="4">Couldn't load runs.</td></tr>`; });
+}
+
+/* ---------- edit profile ---------- */
+$("#eAvatars").innerHTML = AVATARS.map((a) => `<button type="button" class="av" data-av="${a.id}" aria-pressed="false" aria-label="${a.name} avatar">${avatarSVG(a.id, 48)}</button>`).join("");
+$("#eAvatars").querySelectorAll(".av").forEach((b) => b.addEventListener("click", () => {
+  $("#eAvatars").querySelectorAll(".av").forEach((x) => x.setAttribute("aria-pressed", x === b));
+}));
+function openEdit(open) {
+  $("#editPanel").hidden = !open; $("#tipsPanel").hidden = open;
+  if (!open || !profile) return;
+  $("#eName").value = profile.name || ""; $("#eCall").value = profile.callsign || "";
+  $("#eCountry").value = profile.country || ""; $("#eCity").value = profile.city || "";
+  $("#eAvatars").querySelectorAll(".av").forEach((x) => x.setAttribute("aria-pressed", x.dataset.av === profile.avatar));
+  $("#eErr").textContent = ""; $("#eName").focus();
+}
+$("#editBtn").onclick = () => openEdit(true);
+$("#eCancel").onclick = () => openEdit(false);
+
+$("#editForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const d = {
+    name: $("#eName").value.trim(), callsign: $("#eCall").value.trim(),
+    country: $("#eCountry").value.trim(), city: $("#eCity").value.trim(),
+    avatar: $("#eAvatars [aria-pressed='true']")?.dataset.av || profile.avatar
+  };
+  const err = !d.name ? "Enter your full name." : !CALLSIGN_RE.test(d.callsign) ? "Callsign must be 3–14 characters: letters, numbers, _ . or -." : !d.country ? "Enter your country." : !d.city ? "Enter your city." : "";
+  if (err) { $("#eErr").textContent = err; return; }
+  const btn = $("#eSave"); btn.disabled = true; btn.textContent = "Saving…";
+  try {
+    const uid = me.uid, oldLc = (profile.callsign || "").toLowerCase(), newLc = d.callsign.toLowerCase();
+    await runTransaction(db, async (tx) => {
+      if (newLc !== oldLc) {
+        const nRef = doc(db, "callsigns", newLc);
+        const nSnap = await tx.get(nRef);
+        if (nSnap.exists() && nSnap.data().uid !== uid) throw Object.assign(new Error("taken"), { code: "callsign-taken" });
+        tx.set(nRef, { uid, callsign: d.callsign });
+        if (oldLc) tx.delete(doc(db, "callsigns", oldLc));
+      } else if (d.callsign !== profile.callsign) {
+        tx.set(doc(db, "callsigns", newLc), { uid, callsign: d.callsign });
+      }
+      tx.update(doc(db, "users", uid), d);
+    });
+    for (const { id: g } of GAME_LIST) {
+      const lbRef = doc(db, "leaderboards", g, "entries", uid);
+      const s = await getDoc(lbRef);
+      if (s.exists()) await updateDoc(lbRef, { callsign: d.callsign, avatar: d.avatar });
+    }
+    toast("Profile saved");
+    openEdit(false);
+  } catch (e2) {
+    console.error(e2);
+    $("#eErr").textContent = e2.code === "callsign-taken" ? "That callsign is taken. Try another." : "Couldn't save. Try again.";
+  }
+  btn.disabled = false; btn.textContent = "Save changes";
+});
+
+/* ---------- admin ---------- */
+let players = [], selected = null;
+function startAdmin() {
+  $("#adminSection").hidden = false;
+  onSnapshot(query(collection(db, "users"), orderBy("createdAt", "desc")), (s) => {
+    players = s.docs.map((d) => d.data());
+    const weekAgo = Date.now() - 7 * 864e5;
+    $("#aPlayers").textContent = n(players.length);
+    $("#aWeek").textContent = n(players.filter((p) => p.createdAt && p.createdAt.toMillis() > weekAgo).length);
+    $("#aGames").textContent = n(players.reduce((a, p) => a + (p.gamesPlayed || 0), 0));
+    $("#aWins").textContent = n(players.reduce((a, p) => a + (p.wins || 0), 0));
+    renderPlayers();
+  }, (e) => {
+    console.error(e);
+    $("#playersBody").innerHTML = `<tr><td class="empty" colspan="8">Can't read players. Make sure your email is in the isAdmin() list in firestore.rules.</td></tr>`;
+  });
+  $("#aSearch").addEventListener("input", renderPlayers);
+}
+function renderPlayers() {
+  const q = $("#aSearch").value.trim().toLowerCase();
+  const list = players.filter((p) => !q || [p.name, p.callsign, p.email, p.city, p.country].some((v) => (v || "").toLowerCase().includes(q)));
+  if (!list.length) { $("#playersBody").innerHTML = `<tr><td class="empty" colspan="8">${players.length ? "No players match that search." : "No players have signed up yet."}</td></tr>`; return; }
+  $("#playersBody").innerHTML = list.map((p) => `
+    <tr class="click ${p.uid === selected ? "sel" : ""}" data-uid="${esc(p.uid)}" tabindex="0">
+      <td><div class="who">${avatarSVG(p.avatar, 32)}<div><b>${esc(p.name)}</b><span>@${esc(p.callsign)}</span></div></div></td>
+      <td>${esc(p.email)}</td>
+      <td>${esc([p.city, p.country].filter(Boolean).join(", "))}</td>
+      <td>${esc(fmtDate(p.createdAt))}</td>
+      <td>${esc(fmtDate(p.lastLogin, true))}</td>
+      <td class="num">${n(p.gamesPlayed)}</td><td class="num">${n(p.wins)}</td>
+      <td class="num">${tried(p)}/${GAME_LIST.length}</td>
+    </tr>`).join("");
+  $("#playersBody").querySelectorAll("tr.click").forEach((tr) => {
+    const pick = () => showPlayer(tr.dataset.uid);
+    tr.addEventListener("click", pick);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+}
+function showPlayer(uid) {
+  selected = uid; renderPlayers();
+  const p = players.find((x) => x.uid === uid);
+  $("#playerRunsPanel").hidden = false;
+  $("#prTitle").textContent = `Runs · @${p ? p.callsign : ""}`;
+  $("#prBests").innerHTML = p ? bestsHTML(p) : "";
+  $("#prBody").innerHTML = `<tr><td class="empty" colspan="4">Loading…</td></tr>`;
+  watchRuns(uid, $("#prBody"));
+  $("#playerRunsPanel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
+}
+
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await signOut(auth); location.replace("login.html"); } catch { toast("Couldn't log out. Try again.", true); }
+});
+</script>
+</body>
+</html>

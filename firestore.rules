@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// Neon Grid Arcade · Firestore security rules
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+// Put the SAME admin email(s) here as in firebase-config.js.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid)  { return signedIn() && request.auth.uid == uid; }
+    function validGame(g) {
+      return g in ['runner', 'stack', 'breaker', 'meteor', 'hop', 'snake', 'racer', 'catcher'];
+    }
+    function isAdmin()  {
+      return signedIn() && request.auth.token.email in [
+        'you@example.com'
+      ];
+    }
+
+    // Player profiles: each player reads/edits their own, the admin reads everyone
+    match /users/{uid} {
+      allow read:   if isMe(uid) || isAdmin();
+      allow create: if isMe(uid)
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.callsign is string
+                    && request.resource.data.gamesPlayed == 0
+                    && request.resource.data.wins == 0;
+      allow update: if isMe(uid)
+                    && request.resource.data.email == resource.data.email
+                    && request.resource.data.uid == resource.data.uid;
+      allow delete: if isAdmin();
+
+      // Run history: write-once, never edited
+      match /runs/{runId} {
+        allow read:   if isMe(uid) || isAdmin();
+        allow create: if isMe(uid)
+                      && validGame(request.resource.data.game)
+                      && request.resource.data.score is int
+                      && request.resource.data.score >= 0
+                      && request.resource.data.win is bool;
+        allow update, delete: if false;
+      }
+    }
+
+    // Reserved callsigns so no two players share one
+    match /callsigns/{name} {
+      allow read:   if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+                                  && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Leaderboards: one best-run doc per player per game, readable by every logged-in player
+    match /leaderboards/{game}/entries/{uid} {
+      allow read:  if signedIn() && validGame(game);
+      allow write: if isMe(uid) && validGame(game)
+                   && request.resource.data.uid == uid
+                   && request.resource.data.score is int;
+    }
+  }
+}
